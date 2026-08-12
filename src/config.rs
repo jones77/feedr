@@ -106,6 +106,12 @@ pub struct UiConfig {
     /// Show a scroll position indicator on the right border of the article detail view
     #[serde(default = "default_scroll_position")]
     pub scroll_position: bool,
+    /// Maximum line width for the article detail view body in columns.
+    /// When set, content will be wrapped at this width regardless of
+    /// terminal width. `None` (the default) uses the available terminal
+    /// width.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_line_length: Option<usize>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -240,6 +246,10 @@ impl Config {
             "ui.compact_mode" => Ok(self.ui.compact_mode.to_string()),
             "ui.show_preview" => Ok(self.ui.show_preview.to_string()),
             "ui.scroll_position" => Ok(self.ui.scroll_position.to_string()),
+            "ui.max_line_length" => match self.ui.max_line_length {
+                Some(v) => Ok(v.to_string()),
+                None => Ok("none".to_string()),
+            },
             k if k.starts_with("default_feeds") => {
                 bail!("Feed management is not supported via CLI. Use 'feedr config --tui' instead.")
             }
@@ -323,6 +333,18 @@ impl Config {
             "ui.scroll_position" => {
                 let v: bool = value.parse().context("Expected 'true' or 'false'")?;
                 self.ui.scroll_position = v;
+            }
+            "ui.max_line_length" => {
+                let v = value.trim().to_lowercase();
+                if v == "none" || v == "0" {
+                    self.ui.max_line_length = None;
+                } else {
+                    let n: usize = value.parse().context("Expected a positive integer or 'none'")?;
+                    if !(40..=500).contains(&n) {
+                        bail!("Value must be between 40 and 500, or 'none' for terminal width");
+                    }
+                    self.ui.max_line_length = Some(n);
+                }
             }
             k if k.starts_with("default_feeds") => {
                 bail!("Feed management is not supported via CLI. Use 'feedr config --tui' instead.")

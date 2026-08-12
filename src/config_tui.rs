@@ -49,7 +49,7 @@ impl ConfigSection {
         match self {
             ConfigSection::General => 4,
             ConfigSection::Network => 2,
-            ConfigSection::Ui => 4,
+            ConfigSection::Ui => 7,
             ConfigSection::DefaultFeeds => config.default_feeds.len().max(1),
         }
     }
@@ -152,6 +152,23 @@ pub fn get_fields(section: ConfigSection, config: &Config) -> Vec<FieldInfo> {
                 value: config.ui.show_preview.to_string(),
                 kind: FieldKind::Bool,
                 description: "true, false — preview pane open at launch".into(),
+            },
+            FieldInfo {
+                key: "ui.scroll_position".into(),
+                label: "Scroll Position".into(),
+                value: config.ui.scroll_position.to_string(),
+                kind: FieldKind::Bool,
+                description: "true, false — scroll position indicator".into(),
+            },
+            FieldInfo {
+                key: "ui.max_line_length".into(),
+                label: "Max Line Length".into(),
+                value: match config.ui.max_line_length {
+                    Some(v) => v.to_string(),
+                    None => "none".into(),
+                },
+                kind: FieldKind::Text,
+                description: "40-500, or 'none' for terminal width".into(),
             },
         ],
         ConfigSection::DefaultFeeds => {

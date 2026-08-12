@@ -246,9 +246,11 @@ pub(super) fn render_item_detail<B: Backend>(
         // Computed once and shared by the Summary / Failed branches below.
         // Lifted out of the match so the description-formatting logic isn't
         // duplicated when extraction fails and we fall back to the summary.
+        // Width for html2text rendering: use max_line_length if set, else 100.
+        let html_width = app.config.ui.max_line_length.unwrap_or(100);
         let summary_text = || -> String {
             if let Some(desc) = &item.description {
-                let raw_text = crate::feed::render_clean_html(desc, 100);
+                let raw_text = crate::feed::render_clean_html(desc, html_width);
                 format_content_for_reading(&raw_text)
             } else {
                 "No description available".to_string()
@@ -294,11 +296,18 @@ pub(super) fn render_item_detail<B: Backend>(
             .saturating_sub(4); // increased padding (top and bottom)
 
         // Calculate the content width (accounting for borders and padding)
-        let content_width = chunks[content_chunk_idx]
-            .width
-            .saturating_sub(2) // borders (left and right)
-            .saturating_sub(8) // increased padding for better reading width
-            as usize;
+        let content_width = {
+            let raw = chunks[content_chunk_idx]
+                .width
+                .saturating_sub(2) // borders (left and right)
+                .saturating_sub(8) // increased padding for better reading width
+                as usize;
+            // Cap at max_line_length when configured
+            match app.config.ui.max_line_length {
+                Some(max) => raw.min(max),
+                None => raw,
+            }
+        };
 
         // Calculate the number of lines the wrapped content will take
         let content_lines = count_wrapped_lines(&description, content_width);

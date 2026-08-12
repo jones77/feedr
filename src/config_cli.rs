@@ -52,6 +52,14 @@ pub fn list() -> Result<()> {
             "ui.show_preview",
             "Show preview pane on launch (true/false)",
         ),
+        (
+            "ui.scroll_position",
+            "Show scroll position indicator (true/false)",
+        ),
+        (
+            "ui.max_line_length",
+            "Max line width for article detail (40-500, or 'none' for terminal width)",
+        ),
     ];
 
     for (key, desc) in keys {
